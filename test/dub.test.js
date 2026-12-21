@@ -1,0 +1,10 @@
+'use strict';
+const { test } = require('node:test'); const assert = require('node:assert/strict');
+const { classifyDub, extractDubSignals, computeDubScore } = require('../src/dub');
+const dubbedPayload = { translations:{translations:[{iso_639_1:'hi',data:{overview:'Hindi overview'}}]}, alternative_titles:{titles:[{iso_3166_1:'IN',title:'Hindi Naam'}]}, spoken_languages:[{iso_639_1:'en'}], release_dates:{results:[{iso_3166_1:'IN',release_dates:[{}]}]} };
+const notDubbedPayload = { translations:{translations:[{iso_639_1:'fr',data:{overview:'FR'}}]}, alternative_titles:{titles:[{iso_3166_1:'US',title:'US Title'}]}, spoken_languages:[{iso_639_1:'en'}], release_dates:{results:[{iso_3166_1:'US',release_dates:[{}]}]} };
+test('dubbed: translation+alt+overview scores above threshold',()=>{const r=classifyDub(dubbedPayload);assert.equal(r.isDubbed,true);assert.ok(r.score>=50);assert.ok(r.signals.includes('hindi-translation'));});
+test('not dubbed: no Hindi signals scores 0',()=>{const r=classifyDub(notDubbedPayload);assert.equal(r.score,0);assert.equal(r.isDubbed,false);});
+test('IN release alone is not enough',()=>{const r=classifyDub({release_dates:{results:[{iso_3166_1:'IN'}]}});assert.equal(r.score,5);assert.equal(r.isDubbed,false);});
+test('Devanagari alternative title counts',()=>{const s=extractDubSignals({alternative_titles:{titles:[{title:'हिंदी नाम'}]}});assert.equal(s.hasHindiAltTitle,true);});
+test('computeDubScore weights documented',()=>{assert.equal(computeDubScore({hasHindiTranslation:true,hindiOverview:true}).score,60);});

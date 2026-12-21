@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dekhiyo — Configure</title>
+<style>body{font-family:system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;background:#14141c;color:#eee}h1{margin-bottom:4px}.row{display:flex;gap:8px;align-items:center;background:#1e1e2a;padding:8px;border-radius:8px;margin:6px 0}.row input[type=text]{flex:1;padding:6px}button{cursor:pointer;padding:6px 10px;border-radius:6px;border:0;background:#e8590c;color:#fff}button.secondary{background:#333}.preview{background:#0d0d13;border:1px solid #333;border-radius:10px;padding:12px;margin-top:16px}.chip{display:inline-block;background:#2a2a3a;border-radius:16px;padding:6px 12px;margin:4px}code{word-break:break-all;background:#000;padding:8px;display:block;border-radius:6px}</style></head>
+<body>
+<h1>🎬 Dekhiyo — Configure</h1>
+<p>Choose, rename and reorder your Hindi catalog rows. No account, no database — your settings travel inside the install link.</p>
+<div id="rows"></div>
+<h2>Live preview</h2><div class="preview" id="preview"></div>
+<h2>Install link</h2><code id="link"></code>
+<p><button id="copy">Copy manifest URL</button> <a id="stremioLink" href="#"><button class="secondary">Open in Stremio</button></a></p>
+<p>Paste the manifest URL into Stremio → Addons → Add addon.</p>
+<script>
+let state=[];
+function encode(cfg){return btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function render(){
+  const el=document.getElementById('rows'); el.innerHTML='';
+  state.forEach((r,i)=>{const d=document.createElement('div');d.className='row';
+    d.innerHTML=`<input type="checkbox" ${r.enabled?'checked':''}> <input type="text" value="${r.name.replace(/"/g,'&quot;')}"> <button data-a="up">↑</button><button data-a="down">↓</button>`;
+    d.querySelector('input[type=checkbox]').onchange=e=>{r.enabled=e.target.checked;update();};
+    d.querySelector('input[type=text]').oninput=e=>{r.name=e.target.value;update();};
+    d.querySelectorAll('button').forEach(b=>b.onclick=()=>{const j=b.dataset.a==='up'?i-1:i+1;if(j<0||j>=state.length)return;[state[i],state[j]]=[state[j],state[i]];render();});
+    el.appendChild(d);});
+  update();
+}
+function update(){
+  const enabled=state.filter(r=>r.enabled);
+  document.getElementById('preview').innerHTML=enabled.length?enabled.map(r=>`<span class="chip">🎞️ ${r.name}</span>`).join(''):'<em>No rows enabled</em>';
+  const url=location.origin+'/'+encode({v:1,rows:state})+'/manifest.json';
+  document.getElementById('link').textContent=url;
+  document.getElementById('stremioLink').href='stremio://'+url.replace(/^https?:\/\//,'');
+  document.getElementById('copy').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(url);
+}
+fetch('/defaults.json').then(r=>r.json()).then(d=>{state=d.defaultConfig.rows;render();});
+</script></body></html>

@@ -1,0 +1,10 @@
+'use strict';
+require('dotenv').config();
+const { createApp } = require('./server');
+const { TmdbClient } = require('./tmdb');
+const { MockTmdb } = require('./mockTmdb');
+const PORT = Number(process.env.PORT || 7000);
+const tmdb = process.env.TMDB_MOCK === '1' ? new MockTmdb() : new TmdbClient({ apiKey: process.env.TMDB_API_KEY || '', baseUrl: process.env.TMDB_BASE_URL || undefined });
+if (!tmdb.configured) console.warn('[dekhiyo] TMDB_API_KEY missing - manifest will serve, catalogs will return empty with an error log. Copy .env.example to .env and set TMDB_API_KEY.');
+const app = createApp({ tmdb });
+app.listen(PORT, () => console.log(`[dekhiyo] listening on http://localhost:${PORT}  manifest: /manifest.json  configure: /configure`));
